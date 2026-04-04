@@ -465,6 +465,30 @@
             margin-bottom: 1rem;
         }
 
+        /* Test Input Fields */
+        .test-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--accent-pink);
+            border-radius: 16px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            background: var(--card-bg);
+            color: var(--primary);
+        }
+
+        .test-input:focus {
+            outline: none;
+            border-color: var(--accent-coral);
+            box-shadow: 0 0 0 4px rgba(255, 107, 88, 0.1);
+        }
+
+        .test-input::placeholder {
+            color: var(--text-light);
+            opacity: 0.6;
+        }
+
         .sentence-input:focus {
             outline: none;
             border-color: var(--accent-coral);
@@ -1596,7 +1620,9 @@
                         <div class="word-content">
                             <div class="word-header">
                                 <h2 class="word-german">${word.german}</h2>
-                                <p style="color: var(--text-light); margin: 1rem 0;">Übersetze dieses Wort!</p>
+                                <p style="color: var(--text-light); margin: 1rem 0; font-size: 1.05rem;">
+                                    📝 Übersetze dieses deutsche Wort ins <strong>Englische</strong> und <strong>Spanische</strong>!
+                                </p>
                             </div>
                             
                             <div class="form-group">
@@ -1635,14 +1661,17 @@
                 content.innerHTML = `
                     <div class="word-card">
                         <div class="word-content">
-                            <h3 style="margin-bottom: 1.5rem; color: var(--text-light);">Fülle die Lücke aus:</h3>
-                            <div class="word-example" style="display: block; font-size: 1.3rem; font-style: normal;">
+                            <h3 style="margin-bottom: 1rem; font-size: 1.5rem; color: var(--primary); font-family: 'Fraunces', serif;">Fülle die Lücke aus 📝</h3>
+                            <p style="margin-bottom: 1.5rem; color: var(--text-light); font-size: 1.05rem;">
+                                Ein Wort fehlt im Satz unten. Schreibe das fehlende deutsche Wort in das Feld!
+                            </p>
+                            <div class="word-example" style="display: block; font-size: 1.3rem; font-style: normal; background: var(--accent-pink); padding: 1.5rem; border-radius: 20px; color: var(--primary);">
                                 ${blankSentence}
                             </div>
                             
                             <div class="form-group" style="margin-top: 2rem;">
-                                <label>Deine Antwort:</label>
-                                <input type="text" class="test-input" id="testBlank" placeholder="Welches Wort fehlt?">
+                                <label style="font-weight: 600; font-size: 1.1rem; color: var(--primary); margin-bottom: 0.75rem; display: block;">Deine Antwort:</label>
+                                <input type="text" class="test-input" id="testBlank" placeholder="Tippe das fehlende Wort hier..." style="font-size: 1.1rem;">
                                 <div class="test-result" id="resultBlank"></div>
                             </div>
                         </div>
@@ -1658,7 +1687,17 @@
 
         function toggleTranslation() {
             translationsVisible = !translationsVisible;
+            
+            // Save current sentence before redisplaying
+            const currentSentence = document.getElementById('sentenceInput')?.value || '';
+            
             displayCurrentWord();
+            
+            // Restore sentence after redisplay
+            const sentenceInput = document.getElementById('sentenceInput');
+            if (sentenceInput) {
+                sentenceInput.value = currentSentence;
+            }
         }
 
         function setConfidence(level) {
@@ -1776,31 +1815,39 @@
             const correctEs = word.spanish.toLowerCase();
             const correctPrep = word.prep ? word.prep.toLowerCase() : null;
             
-            // Check English
-            const enCorrect = userEn === correctEn || correctEn.includes(userEn) || userEn.includes(correctEn.split(',')[0].trim());
+            // More lenient checking - check if answer contains key word or key word contains answer
+            const enCorrect = userEn === correctEn || 
+                             correctEn.includes(userEn) || 
+                             userEn.includes(correctEn.split(',')[0].trim()) ||
+                             correctEn.split(',')[0].trim().includes(userEn);
+            
+            const esCorrect = userEs === correctEs || 
+                             correctEs.includes(userEs) || 
+                             userEs.includes(correctEs.split(',')[0].trim()) ||
+                             correctEs.split(',')[0].trim().includes(userEs);
+            
+            const prepCorrect = !correctPrep || 
+                               userPrep === correctPrep || 
+                               correctPrep.includes(userPrep);
+            
             document.getElementById('resultEnglish').className = `test-result ${enCorrect ? 'correct' : 'incorrect'}`;
             document.getElementById('resultEnglish').innerHTML = enCorrect ? 
                 `✓ Richtig!` : 
                 `✗ Falsch. Richtig: <span class="test-answer">${word.english}</span>`;
             
-            // Check Spanish
-            const esCorrect = userEs === correctEs || correctEs.includes(userEs) || userEs.includes(correctEs.split(',')[0].trim());
             document.getElementById('resultSpanish').className = `test-result ${esCorrect ? 'correct' : 'incorrect'}`;
             document.getElementById('resultSpanish').innerHTML = esCorrect ? 
                 `✓ Richtig!` : 
                 `✗ Falsch. Richtig: <span class="test-answer">${word.spanish}</span>`;
             
-            // Check Preposition if exists
             if (correctPrep) {
-                const prepCorrect = userPrep === correctPrep || correctPrep.includes(userPrep);
                 document.getElementById('resultPrep').className = `test-result ${prepCorrect ? 'correct' : 'incorrect'}`;
                 document.getElementById('resultPrep').innerHTML = prepCorrect ? 
                     `✓ Richtig!` : 
                     `✗ Falsch. Richtig: <span class="test-answer">${word.prep}</span>`;
             }
             
-            // Save practice session
-            const allCorrect = enCorrect && esCorrect && (!correctPrep || userPrep === correctPrep);
+            const allCorrect = enCorrect && esCorrect && (!correctPrep || prepCorrect);
             savePracticeSession(word, allCorrect ? 5 : 3, null);
         }
 
